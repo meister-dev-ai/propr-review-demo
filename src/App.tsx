@@ -1,6 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Article, Page, Section } from './content-types';
 import content from './generated/content';
+
+type Theme = 'light' | 'dark';
 
 type Route =
   | { kind: 'page'; page: Page }
@@ -14,6 +16,8 @@ interface MarkdownContentProps {
 
 interface SiteHeaderProps {
   currentPath: string;
+  theme: Theme;
+  onThemeToggle: () => void;
 }
 
 interface PageViewProps {
@@ -51,6 +55,19 @@ function getSnapshot(): string {
 
 function getServerSnapshot(): string {
   return '/';
+}
+
+function getInitialTheme(): Theme {
+  if (typeof window === 'undefined') {
+    return 'light';
+  }
+
+  const storedTheme = window.localStorage.getItem('theme');
+  if (storedTheme === 'light' || storedTheme === 'dark') {
+    return storedTheme;
+  }
+
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function formatDate(date: string | null): string | null {
@@ -107,7 +124,7 @@ function MarkdownContent({ html }: MarkdownContentProps): JSX.Element {
   return <div className="markdown" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function SiteHeader({ currentPath }: SiteHeaderProps): JSX.Element {
+function SiteHeader({ currentPath, theme, onThemeToggle }: SiteHeaderProps): JSX.Element {
   return (
     <header className="site-header">
       <div>
@@ -126,6 +143,9 @@ function SiteHeader({ currentPath }: SiteHeaderProps): JSX.Element {
             {item.title}
           </a>
         ))}
+        <button className="theme-toggle" type="button" onClick={onThemeToggle} aria-label="Toggle color theme">
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
       </nav>
     </header>
   );
@@ -204,11 +224,22 @@ function NotFoundView(): JSX.Element {
 
 export default function App(): JSX.Element {
   const currentPath = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const route = resolveRoute(currentPath);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    window.localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  function handleThemeToggle(): void {
+    setTheme((currentTheme) => (currentTheme === 'light' ? 'dark' : 'light'));
+  }
 
   return (
     <div className="app-shell">
-      <SiteHeader currentPath={currentPath} />
+      <SiteHeader currentPath={currentPath} theme={theme} onThemeToggle={handleThemeToggle} />
       <main>
         {route.kind === 'page' ? <PageView page={route.page} /> : null}
         {route.kind === 'section' ? <SectionView section={route.section} /> : null}
