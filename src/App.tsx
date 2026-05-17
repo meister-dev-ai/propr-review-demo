@@ -29,6 +29,10 @@ interface ArticleViewProps {
   article: Article;
 }
 
+interface LatestPostsProps {
+  articles: Array<{ section: Section; article: Article }>;
+}
+
 function normalizeHash(hash: string): string {
   const trimmed = hash.replace(/^#/, '').trim();
 
@@ -65,6 +69,10 @@ function formatDate(date: string | null): string | null {
   }).format(new Date(date));
 }
 
+function formatReadingTime(minutes: number): string {
+  return `${minutes} min read`;
+}
+
 function findPage(pathName: string): Page | null {
   return content.pages.find((page) => page.path === pathName) ?? null;
 }
@@ -82,6 +90,27 @@ function findArticle(pathName: string): { section: Section; article: Article } |
   }
 
   return null;
+}
+
+function getLatestArticles(limit: number): Array<{ section: Section; article: Article }> {
+  return content.sections
+    .flatMap((section) => section.articles.map((article) => ({ section, article })))
+    .sort((left, right) => {
+      if (left.article.date && right.article.date && left.article.date !== right.article.date) {
+        return right.article.date.localeCompare(left.article.date);
+      }
+
+      if (left.article.date && !right.article.date) {
+        return -1;
+      }
+
+      if (!left.article.date && right.article.date) {
+        return 1;
+      }
+
+      return left.article.title.localeCompare(right.article.title);
+    })
+    .slice(0, limit);
 }
 
 function resolveRoute(pathName: string): Route {
@@ -132,14 +161,19 @@ function SiteHeader({ currentPath }: SiteHeaderProps): JSX.Element {
 }
 
 function PageView({ page }: PageViewProps): JSX.Element {
+  const latestArticles = page.path === '/' ? getLatestArticles(2) : [];
+
   return (
-    <article className="panel">
-      <header className="panel-header">
-        <h1>{page.title}</h1>
-        {page.description ? <p>{page.description}</p> : null}
-      </header>
-      <MarkdownContent html={page.html} />
-    </article>
+    <section className="stack-gap">
+      <article className="panel stack-gap">
+        <header className="panel-header">
+          <h1>{page.title}</h1>
+          {page.description ? <p>{page.description}</p> : null}
+        </header>
+        <MarkdownContent html={page.html} />
+      </article>
+      {latestArticles.length > 0 ? <LatestPosts articles={latestArticles} /> : null}
+    </section>
   );
 }
 
@@ -157,6 +191,7 @@ function SectionView({ section }: SectionViewProps): JSX.Element {
             <article className="article-card" key={article.path}>
               <div className="article-card-meta">
                 {article.date ? <span>{formatDate(article.date)}</span> : <span>{section.title}</span>}
+                <span>{formatReadingTime(article.readingTimeMinutes)}</span>
               </div>
               <h2>
                 <a href={`#${article.path}`}>{article.title}</a>
@@ -180,11 +215,37 @@ function ArticleView({ section, article }: ArticleViewProps): JSX.Element {
         <h1>{article.title}</h1>
         <div className="article-card-meta">
           {article.date ? <span>{formatDate(article.date)}</span> : null}
+          <span>{formatReadingTime(article.readingTimeMinutes)}</span>
           {article.description ? <span>{article.description}</span> : null}
         </div>
       </header>
       <MarkdownContent html={article.html} />
     </article>
+  );
+}
+
+function LatestPosts({ articles }: LatestPostsProps): JSX.Element {
+  return (
+    <section className="panel stack-gap">
+      <header className="panel-header">
+        <h2>Latest from the blog</h2>
+        <p>Recent posts pulled from the content index so the home page feels less static.</p>
+      </header>
+      <div className="article-list" aria-label="Latest blog posts">
+        {articles.map(({ section, article }) => (
+          <article className="article-card" key={article.path}>
+            <div className="article-card-meta">
+              {article.date ? <span>{formatDate(article.date)}</span> : <span>{section.title}</span>}
+              <span>{formatReadingTime(article.readingTimeMinutes)}</span>
+            </div>
+            <h3>
+              <a href={`#${article.path}`}>{article.title}</a>
+            </h3>
+            {article.summary ? <p>{article.summary}</p> : null}
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
