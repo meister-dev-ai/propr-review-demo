@@ -145,11 +145,24 @@ main {
   gap: 1rem;
 }
 
+.article-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .article-card {
   padding: 1.1rem;
   border-radius: 18px;
   background: #f7faff;
   border: 1px solid rgba(18, 32, 51, 0.08);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.article-card-link:hover .article-card,
+.article-card-link:focus-visible .article-card {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(18, 32, 51, 0.08);
 }
 
 .article-card h2 {
