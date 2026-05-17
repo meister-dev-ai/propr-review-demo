@@ -1,7 +1,7 @@
 ---
 title: Reviewing Pull Requests Effectively
 description: A small editorial sample for future review changes.
-summary: A realistic article that can be edited in later pull requests.
+summary: A realistic article that can be edited in <strong>later pull requests</strong>.
 date: 2026-05-06
 ---
 
