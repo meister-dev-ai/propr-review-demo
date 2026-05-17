@@ -84,6 +84,10 @@ function findArticle(pathName: string): { section: Section; article: Article } |
   return null;
 }
 
+function sectionHref(section: Section): string {
+  return section.type === 'listing' ? `#${section.path}/` : `#${section.path}`;
+}
+
 function resolveRoute(pathName: string): Route {
   const page = findPage(pathName);
   if (page) {
@@ -173,7 +177,7 @@ function SectionView({ section }: SectionViewProps): JSX.Element {
 function ArticleView({ section, article }: ArticleViewProps): JSX.Element {
   return (
     <article className="panel stack-gap">
-      <a className="back-link" href={`#${section.path}`}>
+      <a className="back-link" href={sectionHref(section)}>
         Back to {section.title}
       </a>
       <header className="panel-header">
