@@ -237,7 +237,7 @@ export async function buildContent(): Promise<SiteContent> {
   const navigation = [...pages, ...sections]
     .map<NavigationItem>((entry) => ({
       title: entry.title,
-      path: entry.path,
+      path: entry.type === 'listing' ? `${entry.path}/` : entry.path,
       description: entry.description,
       order: entry.order,
       type: entry.type === 'listing' ? 'listing' : 'page'
