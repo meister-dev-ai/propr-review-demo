@@ -48,6 +48,7 @@ interface Article {
   description: string;
   summary: string;
   date: string | null;
+  readingTimeMinutes: number;
   order?: number;
   html: string;
 }
@@ -104,6 +105,18 @@ function normalizeDate(value: string | Date | undefined): string | null {
   }
 
   return typeof value === 'string' ? value : null;
+}
+
+function estimateReadingTimeMinutes(markdownSource: string): number {
+  const wordCount = markdownSource
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+  return Math.round(wordCount / 200);
 }
 
 function articleSort(a: Article, b: Article): number {
@@ -188,6 +201,7 @@ async function buildSection(directoryName: string): Promise<Section> {
           description: articleMarkdown.description ?? '',
           summary: articleMarkdown.summary ?? articleMarkdown.description ?? '',
           date: articleMarkdown.date,
+          readingTimeMinutes: estimateReadingTimeMinutes(articleMarkdown.html),
           order: articleMarkdown.order,
           html: articleMarkdown.html
         };

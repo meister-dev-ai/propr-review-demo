@@ -30,6 +30,7 @@ export interface Article {
   description: string;
   summary: string;
   date: string | null;
+  readingTimeMinutes: number;
   order?: number;
   html: string;
 }
