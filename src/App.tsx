@@ -29,6 +29,10 @@ interface ArticleViewProps {
   article: Article;
 }
 
+interface SummaryPreviewProps {
+  summary: string;
+}
+
 function normalizeHash(hash: string): string {
   const trimmed = hash.replace(/^#/, '').trim();
 
@@ -107,6 +111,10 @@ function MarkdownContent({ html }: MarkdownContentProps): JSX.Element {
   return <div className="markdown" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+function SummaryPreview({ summary }: SummaryPreviewProps): JSX.Element {
+  return <p dangerouslySetInnerHTML={{ __html: summary }} />;
+}
+
 function SiteHeader({ currentPath }: SiteHeaderProps): JSX.Element {
   return (
     <header className="site-header">
@@ -161,7 +169,7 @@ function SectionView({ section }: SectionViewProps): JSX.Element {
               <h2>
                 <a href={`#${article.path}`}>{article.title}</a>
               </h2>
-              {article.summary ? <p>{article.summary}</p> : null}
+              {article.summary ? <SummaryPreview summary={article.summary} /> : null}
             </article>
           ))}
         </div>
