@@ -5,6 +5,7 @@ import { buildContent } from './scripts/build-content';
 
 function contentPlugin(): Plugin {
   let isServing = false;
+  let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 
   const rebuild = async (server?: ViteDevServer): Promise<void> => {
     await buildContent();
@@ -21,20 +22,22 @@ function contentPlugin(): Plugin {
       isServing = true;
       server.watcher.add('content/**/*');
 
-      const handleChange = async (): Promise<void> => {
-        try {
-          await rebuild(server);
-        } catch (error) {
-          server.config.logger.error('Failed to rebuild content.', {
-            error: error instanceof Error ? error : new Error(String(error))
-          });
+      const handleChange = (): void => {
+        if (rebuildTimer) {
+          clearTimeout(rebuildTimer);
         }
+
+        rebuildTimer = setTimeout(() => {
+          rebuild(server).catch((error) => {
+            server.config.logger.error('Failed to rebuild content.', {
+              error: error instanceof Error ? error : new Error(String(error))
+            });
+          });
+        }, 75);
       };
 
       server.watcher.on('add', handleChange);
       server.watcher.on('change', handleChange);
-      server.watcher.on('unlink', handleChange);
-      server.watcher.on('unlinkDir', handleChange);
     },
     async closeBundle() {
       if (!isServing) {
