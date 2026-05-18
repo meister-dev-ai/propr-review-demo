@@ -154,15 +154,17 @@ function SectionView({ section }: SectionViewProps): JSX.Element {
       {section.articles.length > 0 ? (
         <div className="article-list" aria-label={`${section.title} articles`}>
           {section.articles.map((article) => (
-            <article className="article-card" key={article.path}>
-              <div className="article-card-meta">
-                {article.date ? <span>{formatDate(article.date)}</span> : <span>{section.title}</span>}
-              </div>
-              <h2>
-                <a href={`#${article.path}`}>{article.title}</a>
-              </h2>
-              {article.summary ? <p>{article.summary}</p> : null}
-            </article>
+            <a className="article-card-link" href={`#${article.path}`} key={article.path}>
+              <article className="article-card">
+                <div className="article-card-meta">
+                  {article.date ? <span>{formatDate(article.date)}</span> : <span>{section.title}</span>}
+                </div>
+                <h2>
+                  <a href={`#${article.path}`}>{article.title}</a>
+                </h2>
+                {article.summary ? <p>{article.summary}</p> : null}
+              </article>
+            </a>
           ))}
         </div>
       ) : null}
