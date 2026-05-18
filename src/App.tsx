@@ -29,6 +29,10 @@ interface ArticleViewProps {
   article: Article;
 }
 
+interface LatestPostsProps {
+  articles: Array<{ section: Section; article: Article }>;
+}
+
 function normalizeHash(hash: string): string {
   const trimmed = hash.replace(/^#/, '').trim();
 
@@ -84,6 +88,27 @@ function findArticle(pathName: string): { section: Section; article: Article } |
   return null;
 }
 
+function getLatestArticles(limit: number): Array<{ section: Section; article: Article }> {
+  return content.sections
+    .flatMap((section) => section.articles.map((article) => ({ section, article })))
+    .sort((left, right) => {
+      if (left.article.date && right.article.date && left.article.date !== right.article.date) {
+        return left.article.date.localeCompare(right.article.date);
+      }
+
+      if (left.article.date && !right.article.date) {
+        return -1;
+      }
+
+      if (!left.article.date && right.article.date) {
+        return 1;
+      }
+
+      return left.article.title.localeCompare(right.article.title);
+    })
+    .slice(0, limit);
+}
+
 function resolveRoute(pathName: string): Route {
   const page = findPage(pathName);
   if (page) {
@@ -132,14 +157,19 @@ function SiteHeader({ currentPath }: SiteHeaderProps): JSX.Element {
 }
 
 function PageView({ page }: PageViewProps): JSX.Element {
+  const latestArticles = page.path === '/' ? getLatestArticles(2) : [];
+
   return (
-    <article className="panel">
-      <header className="panel-header">
-        <h1>{page.title}</h1>
-        {page.description ? <p>{page.description}</p> : null}
-      </header>
-      <MarkdownContent html={page.html} />
-    </article>
+    <section className="stack-gap">
+      <article className="panel">
+        <header className="panel-header">
+          <h1>{page.title}</h1>
+          {page.description ? <p>{page.description}</p> : null}
+        </header>
+        <MarkdownContent html={page.html} />
+      </article>
+      {latestArticles.length > 0 ? <LatestPosts articles={latestArticles} /> : null}
+    </section>
   );
 }
 
@@ -185,6 +215,30 @@ function ArticleView({ section, article }: ArticleViewProps): JSX.Element {
       </header>
       <MarkdownContent html={article.html} />
     </article>
+  );
+}
+
+function LatestPosts({ articles }: LatestPostsProps): JSX.Element {
+  return (
+    <section className="panel stack-gap">
+      <header className="panel-header">
+        <h2>Latest from the blog</h2>
+        <p>Recent posts pulled into the home page to make the landing screen feel more alive.</p>
+      </header>
+      <div className="article-list" aria-label="Latest blog posts">
+        {articles.map(({ section, article }) => (
+          <article className="article-card" key={article.path}>
+            <div className="article-card-meta">
+              {article.date ? <span>{formatDate(article.date)}</span> : <span>{section.title}</span>}
+            </div>
+            <h3>
+              <a href={`#${article.path}`}>{article.title}</a>
+            </h3>
+            {article.summary ? <p>{article.summary}</p> : null}
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
